@@ -3,14 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in | SMART Patient App</title>
+  <title>Sign in | My health summary</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f5f7fa; color: #263442; font-family: system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
+    main { width: min(100% - 2rem, 38rem); padding: 2rem 0; }
+    .card { padding: 1.5rem; border: 1px solid #c5d0da; border-radius: 0.75rem; background: #fff; }
+    h1 { margin: 0 0 1rem; color: #20384d; font-size: 1.75rem; line-height: 1.25; }
+    p { margin: 0 0 1rem; }
+    a { color: #124f80; text-decoration: underline; text-underline-offset: 0.15em; }
+    a:hover { color: #0b385c; }
+    :focus-visible { outline: 3px solid #075e9b; outline-offset: 3px; }
+    #error { margin-bottom: 0; color: #812020; font-weight: 600; }
+    #error:empty { display: none; }
+    .back-link { display: inline-block; margin-top: 1rem; }
+  </style>
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+    <section class="card" aria-labelledby="sign-in-heading">
+      <h1 id="sign-in-heading">Starting sign-in…</h1>
+      <p aria-live="polite">You are being sent to a secure sign-in page. Sign in as the patient and you will be brought back here.</p>
+      <p id="error" role="alert"></p>
+    </section>
+    <a class="back-link" href="./">Back to start</a>
   </main>
   <script>
     // Patient standalone against the SMART Health IT R4 sandbox.
@@ -41,7 +58,7 @@
       redirectUri: "index.html",
       iss: sandboxIss
     }).catch(function (error) {
-      document.querySelector("h1").textContent = "Could not start sign-in";
+      document.querySelector("h1").textContent = "We couldn't start sign-in";
       document.getElementById("error").textContent = error.message || String(error);
     });
   </script>
