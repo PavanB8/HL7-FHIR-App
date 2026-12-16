@@ -3,62 +3,185 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>My Health Summary</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
+    :root { color-scheme: light; font-size: 100%; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f7fa; color: #263442; font-family: system-ui, sans-serif; font-size: 1rem; line-height: 1.5; }
+    header, main, footer { width: min(100% - 2rem, 46rem); margin-right: auto; margin-left: auto; }
+    header { padding: 1.5rem 0 0.5rem; color: #17466d; font-weight: 700; }
+    main { padding: 0.5rem 0 2rem; }
+    footer { padding: 0 0 2rem; color: #465564; }
+    h1 { margin: 0 0 1.25rem; color: #20384d; font-size: 2rem; line-height: 1.2; }
+    h2 { margin: 0 0 0.75rem; color: #20384d; font-size: 1.25rem; line-height: 1.3; }
+    p { margin: 0 0 1rem; }
+    ul { margin: 0; padding-left: 1.4rem; }
+    li + li { margin-top: 0.4rem; }
+    .card { margin: 1rem 0; padding: 1.25rem; border: 1px solid #c5d0da; border-radius: 0.75rem; background: #fff; }
+    #identity { margin: 0; padding: 0.85rem 1rem; border-left: 0.25rem solid #1769aa; border-radius: 0.25rem; background: #edf5fc; }
+    .identity-list { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0; }
+    .identity-list dt { font-weight: 650; }
+    .identity-list dd { margin: 0; overflow-wrap: anywhere; }
+    .record-name, .record-detail { display: block; }
+    .record-name { font-weight: 600; }
+    .record-detail { color: #465564; font-size: 0.9rem; }
+    #report-problem details { margin-top: 0.75rem; border-top: 1px solid #c5d0da; }
+    #report-problem summary { min-height: 2.75rem; padding: 0.65rem 0.25rem; color: #20384d; font-weight: 650; cursor: pointer; }
+    #report-problem summary:focus-visible { outline: 3px solid #075e9b; outline-offset: 2px; border-radius: 0.25rem; }
+    .report-option { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem; border-radius: 0.35rem; cursor: pointer; }
+    .report-option-text { display: block; min-width: 0; }
+    .report-option-name, .report-option-detail { display: block; }
+    .report-option-name { font-weight: 600; }
+    .report-option-detail { color: #465564; font-size: 0.9rem; font-weight: 400; }
+    .report-option:hover { background: #f5f7fa; }
+    .report-option input { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; accent-color: #155b91; }
+    .report-followup { margin: 0.25rem 0 1rem 2.4rem; padding: 0.75rem; border-left: 3px solid #c5d0da; background: #f8fafc; }
+    .report-followup label { display: block; margin: 0.5rem 0 0.25rem; font-weight: 600; }
+    .report-followup select, .report-followup textarea { display: block; width: 100%; min-height: 2.75rem; padding: 0.55rem; border: 2px solid #596b7b; border-radius: 0.4rem; background: #fff; color: #263442; font: inherit; }
+    .report-followup textarea { min-height: 5rem; }
+    .field-error { margin: 0.25rem 0 0.5rem; color: #812020; font-weight: 650; }
+    #request-card label { display: block; margin: 0.5rem 0 0.25rem; font-weight: 600; }
+    #request-card .print-only { display: none; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    button { min-height: 2.75rem; padding: 0.55rem 1rem; border: 2px solid #155b91; border-radius: 0.45rem; background: #155b91; color: #fff; font-weight: 650; cursor: pointer; }
+    button:hover { background: #104a77; border-color: #104a77; }
+    textarea { display: block; width: 100%; min-height: 6rem; margin: 0.35rem 0 0.75rem; padding: 0.65rem; border: 2px solid #596b7b; border-radius: 0.4rem; background: #fff; color: #263442; overflow-wrap: anywhere; }
+    a { color: #124f80; text-decoration: underline; text-underline-offset: 0.15em; }
+    a:hover { color: #0b385c; }
+    :focus-visible { outline: 3px solid #075e9b; outline-offset: 3px; }
+    .skip-link { position: absolute; top: 0.5rem; left: 0.5rem; z-index: 1; padding: 0.65rem 0.9rem; transform: translateY(-160%); border-radius: 0.35rem; background: #fff; color: #124f80; }
+    .skip-link:focus { transform: translateY(0); }
+    .error { color: #812020; font-weight: 600; }
+    .muted { color: #465564; }
+    #qr:empty { display: none; }
+    #qr { width: fit-content; max-width: 100%; margin-top: 0.75rem; padding: 0.5rem; border: 1px solid #c5d0da; border-radius: 0.5rem; background: #fff; }
+    #qr img, #qr canvas { display: block; max-width: 100%; height: auto; }
+    #copy-status { min-height: 1.5em; margin-top: 0.5rem; }
+    #sign-out { display: inline-block; padding: 0.65rem 0.25rem; }
+    @media (max-width: 22rem) { .card { padding: 1rem; } h1 { font-size: 1.75rem; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+    @media print {
+      @page { margin: 18mm; }
+      body { background: #fff !important; color: #000 !important; }
+      body * { display: none !important; visibility: hidden !important; }
+      main, #record:not([hidden]), #request-card:not([hidden]), #request-card:not([hidden]) h2, #request-card:not([hidden]) .print-only { display: block !important; }
+      #request-card:not([hidden]), #request-card:not([hidden]) * { visibility: visible !important; }
+      #request-card:not([hidden]) { position: absolute; top: 0; left: 0; width: 100%; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: #fff !important; color: #000 !important; }
+      #request-card:not([hidden]) h2 { color: #000 !important; }
+      #request-card:not([hidden]) label, #request-card:not([hidden]) textarea, #request-card:not([hidden]) .no-print { display: none !important; }
+      #request-card:not([hidden]) .print-only { display: block !important; margin: 0; padding-bottom: 2in; overflow: visible; color: #000 !important; font: 11pt/1.4 system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1>My summary</h1>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header>My Health Summary</header>
+  <main id="main">
+    <h1>My Health Summary</h1>
 
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+    <section id="signed-out" class="card">
+      <p>Sign in to see a summary of your health record.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
+        <li><a href="./health.html">Check that the app is working</a></li>
       </ul>
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+      <p>This is a summary of your health information, including your conditions, allergies, medications, vaccines and test results. Review it before appointments, report anything that looks wrong, or share it securely with someone you trust.</p>
+      <section class="card" aria-labelledby="patient-heading">
+        <h2 id="patient-heading">Patient</h2>
+        <div id="identity"></div>
+      </section>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+      <section class="card" aria-labelledby="problems-heading">
+        <h2 id="problems-heading">Health conditions</h2>
+        <ul id="problems"></ul>
+      </section>
+      <section class="card" aria-labelledby="allergies-heading">
+        <h2 id="allergies-heading">Allergies</h2>
+        <ul id="allergies"></ul>
+      </section>
+      <section class="card" aria-labelledby="medications-heading">
+        <h2 id="medications-heading">Medications</h2>
+        <ul id="medications"></ul>
+      </section>
+      <section class="card" aria-labelledby="immunizations-heading">
+        <h2 id="immunizations-heading">Vaccines (immunizations)</h2>
+        <ul id="immunizations"></ul>
+      </section>
+      <section class="card" aria-labelledby="results-heading">
+        <h2 id="results-heading">Test results and measurements</h2>
+        <ul id="results"></ul>
+      </section>
 
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+      <section class="card" id="report-problem" aria-labelledby="report-problem-heading">
+        <h2 id="report-problem-heading"><span id="correction-help-heading">Something not right?</span></h2>
+        <p>If something in your record looks wrong or is missing, you can ask your care team to fix it. Choose what needs to change below to create a request you can send to your care team. If a mistake could affect your care right now, tell your doctor, nurse or pharmacist directly.</p>
+        <p>Open a section below and select anything that looks wrong or is missing.</p>
+        <div id="report-checklists"></div>
+        <button id="create-report-request" type="button">Create my request</button>
+        <p id="report-validation-error" class="error" role="alert" hidden></p>
+        <p id="report-validation-status" aria-live="polite" hidden></p>
+        <p id="report-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+      </section>
+
+      <section class="card" id="request-card" aria-labelledby="request-heading" hidden>
+        <h2 id="request-heading" tabindex="-1">Request to correct my health record</h2>
+        <label for="request-text">Your request</label>
+        <textarea id="request-text" readonly></textarea>
+        <pre id="request-print-text" class="print-only" aria-hidden="true"></pre>
+        <div class="no-print">
+          <button id="copy-request" type="button">Copy request</button>
+          <button id="print-request" type="button">Print request</button>
+          <p id="copy-request-status" aria-live="polite"></p>
+          <div id="request-copy-fallback" hidden>
+            <label for="request-copy-text">Complete request to copy</label>
+            <textarea id="request-copy-text" readonly></textarea>
+          </div>
+        </div>
+        <p class="no-print">This request has not been sent. Please share it with your care team.</p>
+        <p class="muted no-print">Note: This request contains personal health information. Share it only with your care team.</p>
+      </section>
+
+      <section class="card" aria-labelledby="share-heading">
+        <h2 id="share-heading">Share my summary securely</h2>
+        <p class="muted">This creates a secure link and QR code. Anyone who has the link or scans the code can view your summary, so only share it with people you trust.</p>
+        <p id="load-warning" class="error" role="status" hidden>Note: Some sections could not be loaded and will appear empty in the summary you share.</p>
+        <p><button id="share" type="button">Create secure link</button></p>
+        <p id="share-status" class="muted" aria-live="polite"></p>
+        <label for="share-link">Your secure share link</label>
+        <textarea id="share-link" readonly></textarea>
+        <button id="copy-link" type="button">Copy link</button>
+        <p id="copy-status" class="muted" aria-live="polite"></p>
+        <p id="qr" role="img" aria-label="QR code that opens your health summary. The same link is available as text in the box above."></p>
+      </section>
+
+      <section class="card" aria-labelledby="about-summary-heading">
+        <details>
+          <summary id="about-summary-heading">About this summary</summary>
+          <ul>
+            <li><strong>What this shows:</strong> A summary of your conditions, allergies, medications, vaccines and test results, taken from your health record when you signed in.</li>
+            <li><strong>It may not be complete:</strong> Only up to 20 records of each type are shown. Visit notes, procedures and explanations of test results are not included. If something is missing or looks wrong, use “Something not right?” on this page.</li>
+            <li><strong>If a section is empty:</strong> A message like “No allergy records were found” means the app didn't find anything. It does not mean nothing applies to you. Tell your care team about any conditions, allergies, medications, vaccines or tests that should be on your record.</li>
+            <li><strong>If a section can't load:</strong> You'll see a message saying so. Sign in again to try again.</li>
+            <li><strong>Staying up to date:</strong> This is a snapshot from when you signed in. Sign in again to see the latest.</li>
+            <li><strong>Changing your record:</strong> This app only displays your record. It can't change it or send requests for you.</li>
+            <li><strong>Sharing:</strong> When you create a secure link, an encrypted copy of your summary is stored online so the link can work. Anyone with the link or QR code can open it, so only share it with people you trust.</li>
+            <li><strong>Medical advice:</strong> This summary is not medical advice. Ask your care team if you have questions.</li>
+          </ul>
+        </details>
       </section>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
-    <p id="error" class="error" hidden></p>
+    <p id="error" class="error" role="alert" hidden></p>
   </main>
+  <footer>This app uses test patients from a test server. It does not contain real patient records.</footer>
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
@@ -79,21 +202,67 @@
 
     document.getElementById("share").addEventListener("click", function () {
       createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
+        var status = document.getElementById("share-status");
+        status.textContent = "Error: We couldn't create your link. Please try again in a few minutes.";
+        var technical = document.createElement("small");
+        technical.textContent = "Technical details: " + ((error && error.message) || String(error));
+        status.appendChild(document.createElement("br"));
+        status.appendChild(technical);
       });
     });
+
+    document.getElementById("copy-link").addEventListener("click", copyShareLink);
+
+    document.getElementById("create-report-request").addEventListener("click", validateReportRequest);
+    document.getElementById("copy-request").addEventListener("click", copyRequestText);
+    document.getElementById("print-request").addEventListener("click", printRequest);
+
+    // Copies the text in #share-link and reads no patient fields; a success or manual-copy message appears below the button.
+    function copyShareLink() {
+      var box = document.getElementById("share-link");
+      var status = document.getElementById("copy-status");
+      if (!box.value) {
+        status.textContent = "Copying failed. Select the link and copy it manually.";
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(box.value).then(function () {
+          status.textContent = "Link copied";
+        }).catch(function () {
+          copyShareLinkFallback(box, status);
+        });
+      } else {
+        copyShareLinkFallback(box, status);
+      }
+    }
+
+    // Tries the browser's selection copy fallback for #share-link and reports whether manual copying is needed.
+    function copyShareLinkFallback(box, status) {
+      box.focus();
+      box.select();
+      var copied = false;
+      try { copied = document.execCommand("copy"); } catch (error) { copied = false; }
+      status.textContent = copied ? "Link copied" : "Copying failed. Select the link and copy it manually.";
+    }
 
     // The sandbox does not implement Patient/$summary. These reads are the
     // sections of an International Patient Summary, scoped to the signed-in patient.
     function loadSummary(client) {
       var id = client.patient.id;
+      var loadFailed = {
+        problems: false,
+        allergies: false,
+        medications: false,
+        immunizations: false,
+        results: false
+      };
       return Promise.all([
         client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Condition", id, "problems", loadFailed),
+        search(client, "AllergyIntolerance", id, "allergies", loadFailed),
+        search(client, "MedicationRequest", id, "medications", loadFailed),
+        search(client, "Immunization", id, "immunizations", loadFailed),
+        search(client, "Observation", id, "results", loadFailed)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -101,51 +270,549 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: rows[5],
+          loadFailed: loadFailed
         };
         return summary;
       });
     }
 
-    function search(client, type, patientId) {
+    function search(client, type, patientId, section, loadFailed) {
       return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
         .then(function (bundle) {
           return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
         })
-        .catch(function () { return []; });
+        .catch(function () {
+          loadFailed[section] = true;
+          return [];
+        });
     }
 
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
-        formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
+      var identity = document.getElementById("identity");
+      identity.textContent = "";
+      var identityList = document.createElement("dl");
+      identityList.className = "identity-list";
+      var identityFields = [
+        ["Name", formatName(patient)],
+        ["Sex", patient && typeof patient.gender === "string" ? patient.gender : ""],
+        ["Date of birth", formatDate(patient && patient.birthDate)],
+        ["Age", formatAge(patient && patient.birthDate)]
+      ];
+      var identityCount = 0;
+      // Adds only the available patient fields to a labelled list; each present label and value appears on screen.
+      identityFields.forEach(function (field) {
+        if (!field[1]) return;
+        var term = document.createElement("dt");
+        term.textContent = field[0];
+        var value = document.createElement("dd");
+        value.textContent = field[1];
+        identityList.appendChild(term);
+        identityList.appendChild(value);
+        identityCount += 1;
+      });
+      if (identityCount) identity.appendChild(identityList);
+      document.getElementById("load-warning").hidden = !(
+        data.loadFailed.problems || data.loadFailed.allergies || data.loadFailed.medications
+        || data.loadFailed.immunizations || data.loadFailed.results
+      );
+      fillList("problems", data.problems, function (item) { return item ? codeText(item.code) : ""; }, data.loadFailed.problems);
+      fillList("allergies", data.allergies, function (item) { return item ? codeText(item.code) : ""; }, data.loadFailed.allergies);
+      fillList("medications", data.medications, medicationName, data.loadFailed.medications);
+      fillList("immunizations", data.immunizations, function (item) { return item ? codeText(item.vaccineCode) : ""; }, data.loadFailed.immunizations);
+      fillList("results", data.results, resultLine, data.loadFailed.results);
+      buildReportLists(data);
     }
 
-    function fillList(id, items, label) {
+    // Reads the five existing summary lists and loadFailed flags, then shows collapsed checklists with matching item names.
+    function buildReportLists(data) {
+      var sections = [
+        { key: "problems", title: "Health conditions", items: data.problems, failed: data.loadFailed.problems, emptyMessage: "No condition records were found. This does not mean you have no health conditions." },
+        { key: "allergies", title: "Allergies", items: data.allergies, failed: data.loadFailed.allergies, emptyMessage: "No allergy records were found. This does not mean you have no allergies." },
+        { key: "medications", title: "Medications", items: data.medications, failed: data.loadFailed.medications, emptyMessage: "No medication records were found. This does not mean you are not taking any medications." },
+        { key: "immunizations", title: "Vaccines", items: data.immunizations, failed: data.loadFailed.immunizations, emptyMessage: "No vaccine records were found. This does not mean you have not had any vaccines." },
+        { key: "results", title: "Test results", items: data.results, failed: data.loadFailed.results, emptyMessage: "No test result records were found. This does not mean you have not had any tests." }
+      ];
+      var container = document.getElementById("report-checklists");
+      container.textContent = "";
+      for (var sectionIndex = 0; sectionIndex < sections.length; sectionIndex += 1) {
+        var section = sections[sectionIndex];
+        var items = Array.isArray(section.items) ? section.items : [];
+        var details = document.createElement("details");
+        details.id = "report-section-" + section.key;
+        details.setAttribute("data-section", section.key);
+        details.setAttribute("data-title", section.title);
+        details.setAttribute("data-item-count", section.failed ? "" : String(items.length));
+        var summaryLabel = document.createElement("summary");
+        summaryLabel.id = "report-summary-" + section.key;
+        summaryLabel.textContent = section.failed
+          ? section.title + " (couldn't load)"
+          : section.title + " (" + items.length + (items.length === 1 ? " item" : " items") + ")";
+        details.appendChild(summaryLabel);
+
+        if (section.failed) {
+          var failure = document.createElement("p");
+          failure.textContent = section.key === "allergies"
+            ? "Error: We couldn't load your allergy information. Do not assume you have no allergies."
+            : "Error: We couldn't load this section, so we can't tell what is in your record. Please sign in again. Do not assume there is nothing here.";
+          details.appendChild(failure);
+        } else {
+          if (!items.length) {
+            var emptySection = document.createElement("p");
+            emptySection.textContent = section.emptyMessage;
+            details.appendChild(emptySection);
+          }
+          for (var itemIndex = 0; itemIndex < items.length; itemIndex += 1) {
+            var resource = items[itemIndex];
+            var name = "";
+            if (section.key === "problems") name = resource ? codeText(resource.code) : "";
+            if (section.key === "allergies") name = resource ? codeText(resource.code) : "";
+            if (section.key === "medications") name = medicationName(resource);
+            if (section.key === "immunizations") name = resource ? codeText(resource.vaccineCode) : "";
+            if (section.key === "results") name = resultLine(resource);
+            var checkboxLabel = document.createElement("label");
+            checkboxLabel.className = "report-option";
+            var checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.id = "report-" + section.key + "-" + itemIndex;
+            checkbox.setAttribute("data-section", section.key);
+            checkbox.setAttribute("data-index", String(itemIndex));
+            checkbox.setAttribute("aria-expanded", "false");
+            checkbox.setAttribute("aria-controls", checkbox.id + "-followup");
+            checkbox.addEventListener("change", toggleReportFields);
+            checkbox.addEventListener("change", updateReportSelection);
+            var checkboxName = document.createElement("span");
+            checkboxName.className = "report-option-name";
+            checkboxName.textContent = name || "Name not recorded";
+            var checkboxText = document.createElement("span");
+            checkboxText.className = "report-option-text";
+            checkboxText.appendChild(checkboxName);
+            if (section.key === "results") {
+              var resultValue = resultValueLine(resource) || "not recorded";
+              var resultDate = formatDate(resource && resource.effectiveDateTime);
+              var resultDetails = "Result: " + resultValue
+                + (resultDate ? " · Recorded on " + resultDate : "");
+              var checkboxDetail = document.createElement("span");
+              checkboxDetail.className = "report-option-detail";
+              checkboxDetail.textContent = resultDetails;
+              checkboxText.appendChild(checkboxDetail);
+            }
+            checkboxLabel.appendChild(checkbox);
+            checkboxLabel.appendChild(checkboxText);
+            details.appendChild(checkboxLabel);
+
+            var itemFollowup = document.createElement("div");
+            itemFollowup.className = "report-followup";
+            itemFollowup.id = checkbox.id + "-followup";
+            itemFollowup.hidden = true;
+            var reasonLabel = document.createElement("label");
+            reasonLabel.htmlFor = checkbox.id + "-reason";
+            reasonLabel.textContent = "What is wrong?";
+            itemFollowup.appendChild(reasonLabel);
+            var reason = document.createElement("select");
+            reason.id = checkbox.id + "-reason";
+            reason.required = true;
+            reason.setAttribute("data-required-field", "reason");
+            var reasonOptions = [
+              ["", "Choose a reason"],
+              ["not-current", "I don't take or have this"],
+              ["details-wrong", "Details are wrong (such as dose or date)"],
+              ["out-of-date", "This is out of date"],
+              ["other", "Other"]
+            ];
+            for (var optionIndex = 0; optionIndex < reasonOptions.length; optionIndex += 1) {
+              var option = document.createElement("option");
+              option.value = reasonOptions[optionIndex][0];
+              option.textContent = reasonOptions[optionIndex][1];
+              reason.appendChild(option);
+            }
+            reason.addEventListener("change", clearReportErrorWhenFixed);
+            itemFollowup.appendChild(reason);
+            var reasonError = document.createElement("p");
+            reasonError.id = reason.id + "-error";
+            reasonError.className = "field-error";
+            reasonError.setAttribute("role", "alert");
+            reasonError.hidden = true;
+            itemFollowup.appendChild(reasonError);
+            var noteLabel = document.createElement("label");
+            noteLabel.htmlFor = checkbox.id + "-note";
+            noteLabel.textContent = "Anything else your care team should know?";
+            itemFollowup.appendChild(noteLabel);
+            var note = document.createElement("textarea");
+            note.id = checkbox.id + "-note";
+            note.addEventListener("input", clearReportErrorWhenFixed);
+            itemFollowup.appendChild(note);
+            details.appendChild(itemFollowup);
+          }
+          var missingLabel = document.createElement("label");
+          missingLabel.className = "report-option";
+          var missingCheckbox = document.createElement("input");
+          missingCheckbox.type = "checkbox";
+          missingCheckbox.id = "report-" + section.key + "-missing";
+          missingCheckbox.setAttribute("data-section", section.key);
+          missingCheckbox.setAttribute("data-index", "missing");
+          missingCheckbox.setAttribute("aria-expanded", "false");
+          missingCheckbox.setAttribute("aria-controls", missingCheckbox.id + "-followup");
+          missingCheckbox.addEventListener("change", toggleReportFields);
+          missingCheckbox.addEventListener("change", updateReportSelection);
+          var missingText = document.createElement("span");
+          missingText.textContent = "Something is missing from this section";
+          missingLabel.appendChild(missingCheckbox);
+          missingLabel.appendChild(missingText);
+          details.appendChild(missingLabel);
+          var missingFollowup = document.createElement("div");
+          missingFollowup.className = "report-followup";
+          missingFollowup.id = missingCheckbox.id + "-followup";
+          missingFollowup.hidden = true;
+          var missingFieldLabel = document.createElement("label");
+          missingFieldLabel.htmlFor = missingCheckbox.id + "-text";
+          missingFieldLabel.textContent = "What is missing?";
+          missingFollowup.appendChild(missingFieldLabel);
+          var missingField = document.createElement("textarea");
+          missingField.id = missingCheckbox.id + "-text";
+          missingField.required = true;
+          missingField.setAttribute("data-required-field", "missing");
+          missingField.addEventListener("input", clearReportErrorWhenFixed);
+          missingFollowup.appendChild(missingField);
+          var missingError = document.createElement("p");
+          missingError.id = missingField.id + "-error";
+          missingError.className = "field-error";
+          missingError.setAttribute("role", "alert");
+          missingError.hidden = true;
+          missingFollowup.appendChild(missingError);
+          details.appendChild(missingFollowup);
+        }
+        container.appendChild(details);
+      }
+    }
+
+    // Shows or hides the checked box's reason or missing-information fields and updates its expanded state.
+    function toggleReportFields(event) {
+      var checkbox = event.currentTarget;
+      var followup = document.getElementById(checkbox.getAttribute("aria-controls"));
+      if (!followup) return;
+      followup.hidden = !checkbox.checked;
+      checkbox.setAttribute("aria-expanded", checkbox.checked ? "true" : "false");
+      if (!checkbox.checked) {
+        var fields = followup.querySelectorAll("select, textarea");
+        for (var i = 0; i < fields.length; i += 1) clearReportFieldError(fields[i]);
+      }
+    }
+
+    // Reads the changed checkbox's section and selection state, then updates that section's count and the spoken status message.
+    function updateReportSelection(event) {
+      var checkbox = event.currentTarget;
+      var sectionKey = checkbox.getAttribute("data-section");
+      var section = document.getElementById("report-section-" + sectionKey);
+      var summaryLabel = document.getElementById("report-summary-" + sectionKey);
+      var checkboxes = section.querySelectorAll("input[type='checkbox']");
+      var selected = 0;
+      for (var i = 0; i < checkboxes.length; i += 1) {
+        if (checkboxes[i].checked) selected += 1;
+      }
+      var title = section.getAttribute("data-title");
+      var itemCount = section.getAttribute("data-item-count");
+      summaryLabel.textContent = title + " (" + itemCount + (itemCount === "1" ? " item" : " items")
+        + (selected ? ", " + selected + " selected" : "") + ")";
+      document.getElementById("report-live").textContent = selected === 0
+        ? "No items selected in " + title
+        : selected + (selected === 1 ? " item selected in " : " items selected in ") + title;
+      document.getElementById("report-validation-error").hidden = true;
+      document.getElementById("report-validation-error").textContent = "";
+      document.getElementById("report-validation-status").hidden = true;
+      document.getElementById("report-validation-status").textContent = "";
+    }
+
+    // Checks the chosen checkboxes, required reasons, and missing-information text, then shows the first error or the ready message.
+    function validateReportRequest() {
+      var error = document.getElementById("report-validation-error");
+      var status = document.getElementById("report-validation-status");
+      var requestCard = document.getElementById("request-card");
+      requestCard.hidden = true;
+      error.hidden = true;
+      error.textContent = "";
+      status.hidden = true;
+      status.textContent = "";
+      var checkboxes = document.querySelectorAll("#report-checklists input[type='checkbox']");
+      var anySelected = false;
+      for (var i = 0; i < checkboxes.length; i += 1) {
+        if (checkboxes[i].checked) anySelected = true;
+      }
+      if (!anySelected) {
+        error.textContent = "Error: Select at least one item to include in your request.";
+        error.hidden = false;
+        return;
+      }
+      var firstInvalid = null;
+      for (var j = 0; j < checkboxes.length; j += 1) {
+        var checkbox = checkboxes[j];
+        if (!checkbox.checked) continue;
+        var followup = document.getElementById(checkbox.getAttribute("aria-controls"));
+        if (checkbox.getAttribute("data-index") === "missing") {
+          var missingField = followup.querySelector("textarea");
+          if (!missingField.value.trim()) {
+            showReportFieldError(missingField, "Error: Tell us what is missing.");
+            if (!firstInvalid) firstInvalid = missingField;
+          } else {
+            clearReportFieldError(missingField);
+          }
+        } else {
+          var reason = followup.querySelector("select");
+          if (!reason.value) {
+            showReportFieldError(reason, "Error: Choose a reason before continuing.");
+            if (!firstInvalid) firstInvalid = reason;
+          } else {
+            clearReportFieldError(reason);
+          }
+        }
+      }
+      if (firstInvalid) {
+        firstInvalid.focus();
+        return;
+      }
+      var requestText = buildRequestText(summary);
+      document.getElementById("request-text").value = requestText;
+      document.getElementById("request-print-text").textContent = requestText;
+      requestCard.hidden = false;
+      document.getElementById("request-heading").focus();
+    }
+
+    // Reads the patient, selected record arrays, chosen reasons, and notes to show only the flagged sections in the request preview.
+    function buildRequestText(data) {
+      var patient = data && data.patient ? data.patient : {};
+      var birthDate = formatDate(patient && patient.birthDate) || "not recorded";
+      var lines = [
+        "Date: " + formatDate(todayAsDateString()),
+        "Name: " + formatName(patient),
+        "Date of birth: " + birthDate,
+        "",
+        "I am asking you to review and correct the following information in my health record."
+      ];
+      var sections = [
+        { key: "problems", title: "Health conditions" },
+        { key: "allergies", title: "Allergies" },
+        { key: "medications", title: "Medications" },
+        { key: "immunizations", title: "Vaccines" },
+        { key: "results", title: "Test results" }
+      ];
+      var checkboxes = document.querySelectorAll("#report-checklists input[type='checkbox']");
+      for (var sectionIndex = 0; sectionIndex < sections.length; sectionIndex += 1) {
+        var section = sections[sectionIndex];
+        var sectionLines = [];
+        for (var itemIndex = 0; itemIndex < checkboxes.length; itemIndex += 1) {
+          var checkbox = checkboxes[itemIndex];
+          if (!checkbox.checked || checkbox.getAttribute("data-section") !== section.key) continue;
+          var followup = document.getElementById(checkbox.getAttribute("aria-controls"));
+          if (checkbox.getAttribute("data-index") === "missing") {
+            var missingField = followup ? followup.querySelector("textarea") : null;
+            var missingText = missingField && typeof missingField.value === "string" ? missingField.value.trim() : "";
+            if (missingText) sectionLines.push("Missing from " + section.title + ": " + missingText);
+            continue;
+          }
+          var resourceList = Array.isArray(data[section.key]) ? data[section.key] : [];
+          var resourceIndex = Number(checkbox.getAttribute("data-index"));
+          var resource = resourceList[resourceIndex];
+          var itemName = "";
+          if (section.key === "problems" || section.key === "allergies") itemName = resource ? codeText(resource.code) : "";
+          if (section.key === "medications") itemName = medicationName(resource);
+          if (section.key === "immunizations") itemName = resource ? codeText(resource.vaccineCode) : "";
+          if (section.key === "results") {
+            itemName = resultLine(resource);
+            var resultDetails = [];
+            var resultValue = resultValueLine(resource);
+            var resultDate = formatDate(resource && resource.effectiveDateTime);
+            if (resultValue) resultDetails.push("Result: " + resultValue);
+            if (resultDate) resultDetails.push("recorded on " + resultDate);
+            if (resultDetails.length) itemName += " (" + resultDetails.join(", ") + ")";
+          }
+          var reason = followup ? followup.querySelector("select") : null;
+          var reasonText = reason && reason.selectedIndex >= 0 && reason.options[reason.selectedIndex]
+            ? reason.options[reason.selectedIndex].textContent
+            : "";
+          var note = followup ? followup.querySelector("textarea") : null;
+          var noteText = note && typeof note.value === "string" ? note.value.trim() : "";
+          var line = "- " + (itemName || "Name not recorded") + ": " + reasonText + ".";
+          if (noteText) line += " " + noteText;
+          sectionLines.push(line);
+        }
+        if (sectionLines.length) lines.push("", section.title, sectionLines.join("\n"));
+      }
+      lines.push(
+        "",
+        "Please confirm in writing when my record has been reviewed or corrected.",
+        "",
+        "Signature and contact details:"
+      );
+      return lines.join("\n");
+    }
+
+    // Copies the visible request text when the browser allows it, and announces whether copying worked.
+    function copyRequestText() {
+      var box = document.getElementById("request-text");
+      var status = document.getElementById("copy-request-status");
+      var completeText = "Request to correct my health record\n\n" + box.value;
+      document.getElementById("request-copy-fallback").hidden = true;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(completeText).then(function () {
+          status.textContent = "Request copied";
+        }).catch(function () {
+          selectRequestForManualCopy(completeText, status);
+        });
+      } else {
+        selectRequestForManualCopy(completeText, status);
+      }
+    }
+
+    // Shows and selects the complete request in its fallback box when browser copying is unavailable.
+    function selectRequestForManualCopy(completeText, status) {
+      var box = document.getElementById("request-copy-text");
+      document.getElementById("request-copy-fallback").hidden = false;
+      box.value = completeText;
+      box.focus();
+      box.select();
+      status.textContent = "The complete request is selected. Press Ctrl+C or Cmd+C to copy it.";
+    }
+
+    // Opens print preview for the visible request card; it reads no patient fields and only that card is printed.
+    function printRequest() {
+      window.print();
+    }
+
+    // Connects a required field to its visible error message and marks the field invalid until it is fixed.
+    function showReportFieldError(field, message) {
+      var error = document.getElementById(field.id + "-error");
+      error.textContent = message;
+      error.hidden = false;
+      field.setAttribute("aria-invalid", "true");
+      field.setAttribute("aria-describedby", error.id);
+    }
+
+    // Clears a field's invalid state and hides its connected error message.
+    function clearReportFieldError(field) {
+      var errorId = field.getAttribute("aria-describedby");
+      if (errorId) {
+        var error = document.getElementById(errorId);
+        if (error) {
+          error.textContent = "";
+          error.hidden = true;
+        }
+      }
+      field.removeAttribute("aria-invalid");
+      field.removeAttribute("aria-describedby");
+    }
+
+    // Clears a required field's error once its reason or text value is no longer empty.
+    function clearReportErrorWhenFixed(event) {
+      var field = event.currentTarget;
+      var hasValue = field.tagName === "SELECT" ? Boolean(field.value) : Boolean(field.value.trim());
+      if (hasValue) clearReportFieldError(field);
+      document.getElementById("report-validation-error").hidden = true;
+      document.getElementById("report-validation-error").textContent = "";
+      document.getElementById("report-validation-status").hidden = true;
+      document.getElementById("report-validation-status").textContent = "";
+    }
+
+    function fillList(id, items, label, loadFailed) {
       var list = document.getElementById(id);
       list.textContent = "";
+      if (loadFailed) {
+        var failed = document.createElement("li");
+        failed.textContent = id === "allergies"
+          ? "Error: We couldn't load your allergy information. Do not assume you have no allergies."
+          : "Error: We couldn't load this section, so we can't tell what is in your record. Please sign in again. Do not assume there is nothing here.";
+        var retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = "Try again";
+        retry.addEventListener("click", reloadSummaryPage);
+        failed.appendChild(document.createTextNode(" "));
+        failed.appendChild(retry);
+        list.appendChild(failed);
+        return;
+      }
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        var emptyMessages = {
+          problems: "No condition records were found. This does not mean you have no health conditions.",
+          allergies: "No allergy records were found. This does not mean you have no allergies.",
+          medications: "No medication records were found. This does not mean you are not taking any medications.",
+          immunizations: "No vaccine records were found. This does not mean you have not had any vaccines.",
+          results: "No test result records were found. This does not mean you have not had any tests."
+        };
+        empty.textContent = emptyMessages[id];
         list.appendChild(empty);
         return;
       }
       items.forEach(function (item) {
         var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
+        var name = document.createElement("span");
+        name.className = "record-name";
+        name.textContent = label(item) || "Name not recorded";
+        li.appendChild(name);
+        var details = detailLine(item, id);
+        if (details) {
+          var detail = document.createElement("small");
+          detail.className = "record-detail";
+          detail.textContent = details;
+          li.appendChild(detail);
+        }
         list.appendChild(li);
       });
+      if (items.length === 20) {
+        var more = document.createElement("li");
+        more.textContent = "Showing up to 20 records. There may be more in your full record.";
+        list.appendChild(more);
+      }
+    }
+
+    // Reloads the page after a section fails; it reads no record fields and retries sign-in data loading.
+    function reloadSummaryPage() {
+      location.reload();
+    }
+
+    // Reads only the displayed FHIR detail fields and returns an optional second line; present details appear below each record name.
+    function detailLine(resource, sectionId) {
+      if (!resource || typeof resource !== "object") return "";
+      var details = [];
+      if (sectionId === "problems") {
+        var status = codeText(resource.clinicalStatus);
+        var startDate = resource.onsetDateTime || resource.recordedDate;
+        if (status) details.push(status);
+        var formattedStartDate = formatDate(startDate);
+        if (formattedStartDate) details.push("since " + formattedStartDate);
+        return details.length ? "(" + details.join(", ") + ")" : "";
+      }
+      if (sectionId === "allergies") {
+        if (typeof resource.criticality === "string" && resource.criticality) {
+          return "Criticality: " + resource.criticality;
+        }
+        var reactions = Array.isArray(resource.reaction) ? resource.reaction : [];
+        var manifestations = reactions[0] && Array.isArray(reactions[0].manifestation) ? reactions[0].manifestation : [];
+        var reaction = codeText(manifestations[0]);
+        return reaction ? "Reaction: " + reaction : "";
+      }
+      if (sectionId === "medications") {
+        if (typeof resource.status === "string" && resource.status) details.push("Status: " + resource.status);
+        var prescribedOn = formatDate(resource.authoredOn);
+        if (prescribedOn) details.push("Prescribed on " + prescribedOn);
+        var dosage = Array.isArray(resource.dosageInstruction) ? resource.dosageInstruction[0] : null;
+        if (dosage && typeof dosage.text === "string" && dosage.text) details.push("Dose: " + dosage.text);
+        return details.join(" · ");
+      }
+      if (sectionId === "immunizations") {
+        var vaccineDate = formatDate(resource.occurrenceDateTime);
+        return vaccineDate ? "Date: " + vaccineDate : "";
+      }
+      if (sectionId === "results") {
+        var valueText = resultValueLine(resource) || "not recorded";
+        var resultDate = formatDate(resource.effectiveDateTime);
+        details.push("Result: " + valueText);
+        if (resultDate) details.push("Recorded on " + resultDate);
+        return details.join(" · ");
+      }
+      return "";
     }
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
@@ -153,7 +820,7 @@
     // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
     async function createHealthLink(data) {
       var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the summary…";
+      status.textContent = "Protecting your summary…";
       var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
       var bundle = ipsBundle(data);
       var keyBytes = crypto.getRandomValues(new Uint8Array(32));
@@ -162,7 +829,7 @@
         .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
         .encrypt(keyBytes);
 
-      status.textContent = "Hosting the encrypted file…";
+      status.textContent = "Saving your summary…";
       var created = await fetch("https://api.vaxx.link/api/shl", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -192,7 +859,7 @@
       box.hidden = false;
       box.value = viewer;
       await drawQr(viewer);
-      status.textContent = "Scan this code, or copy the link.";
+      status.textContent = "Done. Scan the code or copy the link.";
     }
 
     function drawQr(text) {
@@ -270,40 +937,132 @@
     }
 
     function medicationName(resource) {
+      if (!resource || typeof resource !== "object") return "";
       return codeText(resource.medicationCodeableConcept)
         || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
+        || "Name not recorded";
     }
 
     function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
+      if (!resource || typeof resource !== "object") return "";
+      return codeText(resource.code) || "Name not recorded";
+    }
+
+    // Reads a test result's values and units and returns only their formatted display text.
+    function resultValueLine(resource) {
+      if (!resource || typeof resource !== "object") return "";
+      var values = [];
       var quantity = resource.valueQuantity;
       if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
+        var unit = formatUnit(quantity.unit).replace(/^\s+|\s+$/g, "");
+        values.push(formatNumber(quantity.value) + (unit ? " " + unit : ""));
+      } else if (typeof resource.valueString === "string" && resource.valueString) {
+        values.push(resource.valueString);
       }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
+      var components = Array.isArray(resource.component) ? resource.component : [];
+      for (var componentIndex = 0; componentIndex < components.length; componentIndex += 1) {
+        var component = components[componentIndex];
+        if (!component || typeof component !== "object") continue;
+        var componentQuantity = component.valueQuantity;
+        if (componentQuantity && componentQuantity.value != null) {
+          var componentName = codeText(component.code);
+          var componentUnit = formatUnit(componentQuantity.unit).replace(/^\s+|\s+$/g, "");
+          values.push((componentName ? componentName + " " : "")
+            + formatNumber(componentQuantity.value) + (componentUnit ? " " + componentUnit : ""));
+        } else if (typeof component.valueString === "string" && component.valueString) {
+          values.push((codeText(component.code) ? codeText(component.code) + " " : "") + component.valueString);
+        }
+      }
+      return values.join(", ");
     }
 
     function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
+      var names = patient && Array.isArray(patient.name) ? patient.name : [];
+      var name = names.filter(function (item) { return item && item.use === "official"; })[0] || names[0];
+      if (!name || typeof name !== "object") return "";
+      if (typeof name.text === "string" && name.text) return name.text;
+      var given = Array.isArray(name.given) ? name.given.filter(function (part) { return typeof part === "string"; }).join(" ") : "";
+      var family = typeof name.family === "string" ? name.family : "";
+      return (given + " " + family).trim();
     }
 
     function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
+      if (typeof birthDate !== "string" || !/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(birthDate)) return "";
       var parts = birthDate.split("-");
       var year = Number(parts[0]);
       var month = Number(parts[1] || 1) - 1;
       var day = Number(parts[2] || 1);
       var today = new Date();
+      if (year < 1 || year > today.getFullYear() || month < 0 || month > 11 || day < 1 || day > 31) return "";
+      var checkedDate = new Date(year, month, day);
+      if (checkedDate.getFullYear() !== year || checkedDate.getMonth() !== month || checkedDate.getDate() !== day) return "";
       var age = today.getFullYear() - year;
       if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
+      return age + (age === 1 ? " year" : " years");
+    }
+
+    // Formats a FHIR date or date-time as a readable date without changing its calendar day.
+    function formatDate(value) {
+      if (typeof value !== "string" || !value) return "";
+      var datePart = value.slice(0, 10);
+      var match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(datePart);
+      if (!match) return "";
+      var year = Number(match[1]);
+      var month = match[2] ? Number(match[2]) : 0;
+      var day = match[3] ? Number(match[3]) : 0;
+      var monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      if (!match[2]) return year > 0 ? match[1] : "";
+      if (year < 1 || month < 1 || month > 12) return "";
+      if (!match[3]) return monthNames[month - 1] + " " + match[1];
+      if (day < 1 || day > 31) return "";
+      var date = new Date(0);
+      date.setFullYear(year, month - 1, day);
+      date.setHours(0, 0, 0, 0);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return "";
+      return monthNames[month - 1] + " " + day + ", " + year;
+    }
+
+    // Rounds numeric result values for display and leaves text values unchanged.
+    function formatNumber(value) {
+      if (typeof value !== "number") {
+        if (typeof value === "string") return value;
+        if (value == null) return "";
+        try { return String(value); } catch (error) { return ""; }
+      }
+      if (!isFinite(value)) return String(value);
+      var adjusted = Math.abs(value) + (Number.EPSILON || 0);
+      var scaled = adjusted * 100;
+      if (!isFinite(scaled)) return String(value);
+      var rounded = Math.round(scaled) / 100;
+      if (value < 0) rounded = -rounded;
+      return String(rounded);
+    }
+
+    // Makes unit codes easier to read while leaving ordinary units and unexpected text unchanged.
+    function formatUnit(unit) {
+      if (unit == null || unit === "") return "";
+      var original;
+      try { original = typeof unit === "string" ? unit : String(unit); } catch (error) { return ""; }
+      if (!original.trim()) return "";
+      if (/^\s*\{[^{}]*\}\s*$/.test(original)) return "";
+      if (original.indexOf("{") === -1 && original.indexOf("}") === -1) return original;
+      try {
+        var formatted = original.replace(/\{([^{}]*)\}/g, function (wholeTag, tagText) {
+          return tagText.replace(/_/g, " ").replace(/\bm2\b/g, "m²");
+        });
+        return /[{}]/.test(formatted) ? original : formatted;
+      } catch (error) {
+        return original;
+      }
+    }
+
+    // Returns today's local calendar date as YYYY-MM-DD for a later request-formatting change.
+    function todayAsDateString() {
+      var today = new Date();
+      var year = String(today.getFullYear()).padStart(4, "0");
+      var month = String(today.getMonth() + 1).padStart(2, "0");
+      var day = String(today.getDate()).padStart(2, "0");
+      return year + "-" + month + "-" + day;
     }
 
     function base64url(value) {
@@ -316,7 +1075,11 @@
     function showError(error) {
       var node = document.getElementById("error");
       node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
+      node.textContent = "Error: We couldn't load your summary. Please sign in again.";
+      var technical = document.createElement("small");
+      technical.textContent = "Technical details: " + ((error && error.message) || String(error));
+      node.appendChild(document.createElement("br"));
+      node.appendChild(technical);
     }
   </script>
 </body>
