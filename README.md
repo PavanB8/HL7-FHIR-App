@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36510542/README.md)
 # My Health Summary
 
 A patient-facing SMART on FHIR app that shows a patient their own health summary in plain language, helps them ask their care team to correct anything that looks wrong, and lets them share the summary securely with a link or QR code. It runs as static files on GitHub Pages against the SMART Health IT R4 sandbox, which holds **synthetic patients only**.
@@ -51,7 +50,7 @@ If sign-in shows an error, close the tab and start again from step 1. The home p
 | Starter app | This app |
 | --- | --- |
 | Plain lists of names, with “None recorded” for any empty list (`index.html` in the starter) | Cards with plain-language headings, readable details (status, dates, dose, results), and three distinct data states (found / none found / could not load) |
-| A failed request was silently turned into an empty list | A failed request is recorded and shown as “We couldn't load this section”, never as empty (`index.html:252-258`, `285-288`) |
+| A failed request was silently turned into an empty list | A failed request is recorded with a separate `loadFailed` flag. The patient sees a section-specific loading error rather than a message suggesting that no records exist (`index.html:252-258`, `280-288`, `718-768`). |
 | Raw timestamps and codes, such as `2017-08-14T02:43:19+00:00` and `{score}` | Readable dates, numbers rounded to 2 decimals, and cleaned-up units (`index.html:1005-1057`) |
 | No way to act on an error in the record | **Something not right?** feature: select items, give a reason, create a correction request to copy or print |
 | Developer wording (SMART, IPS, sandbox) | Plain-language wording, an “About this summary” card, and a short explanation at the top |
@@ -104,7 +103,7 @@ The feature only **reads** data the app already loaded. It makes no network requ
 | Component | Setting in this app | Where in the code |
 | --- | --- | --- |
 | **Launch type** | **Standalone patient launch**, started when the user opens `launch.html`. The sandbox launch type is `3` (patient standalone) in the `launchOptions` list. The patient is chosen at the sandbox login screen, so launch context comes from `launch/patient` (see Scopes). | `launch.html:41-46` |
-| **FHIR server base URL (`iss`)** | `https://launch.smarthealthit.org/v/r4/sim/{launchOptions encoded in base64url}/fhir`. `authorize()` uses this `iss` to read the server's SMART configuration and find its authorization and token endpoints. | `launch.html:48-50`, `62` |
+| **FHIR server base URL (`iss`)** | `https://launch.smarthealthit.org/v/r4/sim/{launchOptions encoded in base64url}/fhir`. `authorize()` uses this `iss` to discover the server's SMART configuration through its .well-known/smart-configuration endpoint, which provides the authorization and token endpoints and supported capabilities.. | `launch.html:48-50`, `62` |
 | **Client ID** | `my_web_app`. It identifies this application to the authorization server. It is **public, not a secret**. The app is a public client with **no client secret**. An access token is different again: a temporary credential issued after sign-in. | `launch.html:56` |
 | **Scopes** | See the scope table below. | `launch.html:58` |
 | **Redirect URI** | `index.html`, which the library turns into `https://pavanb8.github.io/HL7-FHIR-App/index.html`. After sign-in and approval, the authorization server sends the browser here with the authorization code. A production server requires this URL to match the registered redirect exactly, so that codes are only delivered to the registered app. The sandbox does not require pre-registration. | `launch.html:61` |
@@ -132,8 +131,8 @@ All data scopes are `patient/` scopes (limited to the one patient in context) an
 2. The library reads the server's SMART configuration from `iss`, creates a random `state` value (and a PKCE code verifier and challenge when the server supports PKCE, which is the library's default), saves them in `sessionStorage`, and **redirects the browser** to the authorization endpoint.
 3. The user signs in as a patient and approves the requested scopes at the sandbox.
 4. The sandbox redirects the browser to `index.html?code=…&state=…`.
-5. `index.html` calls `FHIR.oauth2.ready()` (`index.html:190`). The library checks that `state` matches, sends the **authorization code** (with the PKCE code verifier) to the token endpoint, and receives the **access token** along with the patient id.
-6. `ready()` resolves with a `client`. The app reads `client.patient.id` and calls `client.patient.read()` and `client.request(...)` (`index.html:250-289`). Each request carries `Authorization: Bearer {access token}`.
+5. The sandbox redirects the browser to `index.html?code=…&state=…`.
+6. `index.html` calls `FHIR.oauth2.ready()` (`index.html:190`). The library validates the returned `state` and exchanges the **authorization code** at the token endpoint for an **access token**. When PKCE is supported by the server, the library also sends the corresponding PKCE code verifier. The authorization response provides the patient context used by the app.
 7. The responses fill the page (`showSummary()`, `index.html:291-328`).
 
 ---
@@ -152,8 +151,8 @@ Each of the five sections is in exactly one of three states (`fillList()`, `inde
 | **Loaded, no records** | A short message that says nothing was found without claiming the patient has nothing. For example: “No allergy records were found. This does not mean you have no allergies.” Each section has its own wording (conditions, medications, vaccines, and test results follow the same pattern). | `index.html:735-747` |
 | **Could not load** | “We couldn't load this section, so we can't tell what is in your record. Please sign in again. Do not assume there is nothing here.” plus a **Try again** button. | `index.html:721-734` |
 
-- A failed request is recorded in a `loadFailed` flag per section (`index.html:252-258`, `285-288`). It is never turned into an empty list.
-- If any section failed, a note above the share button says that failed sections will appear empty in the shared summary (`index.html:153`, `318-321`).
+- A failed request is recorded in a `loadFailed` flag for the affected section (`index.html:252-258`, `280-288`). Although the failed request returns an empty array internally, the separate flag allows the app to distinguish a loading failure from a successful request that returned no records. The patient therefore sees an appropriate error message rather than an incorrect "no records found" message (`index.html:718-768`).
+- If any section failed to load, a warning appears above the share button explaining that the affected sections will appear without records in the shared summary. The generated document uses an empty-section reason of "No information available", so it does not preserve the distinction between a failed request and a successfully loaded section with no records (`index.html:153`, `318-321`, `918-925`).
 - The **Something not right?** lists show the same three states (`index.html:356-367`), and a patient can always tick **Something is missing from this section** (`index.html:450-486`).
 - A record with no name shows “Name not recorded” (`index.html:389`, `752`, `943`, `948`). A test result with no value shows “Result: not recorded” (`index.html:394`, `809`). Optional details such as dates, status, and dose are **left out** when the record does not have them, instead of showing a guess. Missing patient details (such as date of birth) are likewise left out of the **Patient** card (`index.html:308`).
 - If the whole summary cannot load, the page shows “We couldn't load your summary. Please sign in again.” with the technical detail underneath (`index.html:1075-1083`). Sign-in errors are shown the same way on the sign-in page (`launch.html:63-71`).
@@ -193,7 +192,7 @@ Each of the five sections is in exactly one of three states (`fillList()`, `inde
 - Read-only: no creating, updating or deleting records, and corrections are not sent to anyone. The correction request is a draft the patient must pass on.
 - Sandbox and synthetic data only.
 - Up to 20 records per section (see Requirement 4).
-- The secure link uses the public demonstration server `api.vaxx.link`, with no passcode and no expiry (see Requirement 6).
+- The secure link uses the public demonstration server `api.vaxx.link`. The app does not configure a passcode or an expiration time for generated links. Anyone with the link can access the shared summary (see Requirement 6).
 - If a section fails to load, it appears empty in the shared summary, although the app warns the patient first (`index.html:153`, `318-321`).
 
 ---
