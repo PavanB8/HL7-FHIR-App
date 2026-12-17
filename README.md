@@ -22,7 +22,7 @@ A patient-facing SMART on FHIR app that shows a patient their own health summary
 **Steps**
 
 1. Open the first URL above. Select "Sign in" on the landing page. The page shows **Starting sign-in…** and sends the browser to the SMART Health IT sandbox.
-2. On the sandbox **patient login** screen, choose a patient (or keep the one shown) and select **Login**. The sandbox accepts any password for its demo users. <!-- CHECK: confirm the exact wording of this sandbox screen when you test, and adjust this step if it differs. -->
+2. On the sandbox **patient login** screen, choose a patient (or keep the one shown) and select **Login**. The sandbox accepts any password for its demo users.
 3. On **Authorize App Launch**, review the permissions and select **Approve**.
 4. The browser returns to `index.html`. **Success:** the page titled **My Health Summary** appears with a **Patient** card (name, sex, date of birth, age), followed by cards for **Health conditions**, **Allergies**, **Medications**, **Vaccines (immunizations)** and **Test results and measurements**, then **Something not right?**, **Share my summary securely** and **About this summary**.
 5. **Try this to confirm the app works:** scroll to **Share my summary securely** and select **Create secure link**. After a few seconds a link and a QR code appear. Scan the QR code with a phone to open the shared summary.
