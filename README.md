@@ -131,8 +131,8 @@ All data scopes are `patient/` scopes (limited to the one patient in context) an
 2. The library reads the server's SMART configuration from `iss`, creates a random `state` value (and a PKCE code verifier and challenge when the server supports PKCE, which is the library's default), saves them in `sessionStorage`, and **redirects the browser** to the authorization endpoint.
 3. The user signs in as a patient and approves the requested scopes at the sandbox.
 4. The sandbox redirects the browser to `index.html?code=…&state=…`.
-5. The sandbox redirects the browser to `index.html?code=…&state=…`.
-6. `index.html` calls `FHIR.oauth2.ready()` (`index.html:190`). The library validates the returned `state` and exchanges the **authorization code** at the token endpoint for an **access token**. When PKCE is supported by the server, the library also sends the corresponding PKCE code verifier. The authorization response provides the patient context used by the app.
+5. `index.html` calls `FHIR.oauth2.ready()` (`index.html:190`). The library validates the returned `state` and exchanges the **authorization code** at the token endpoint for an **access token**. When PKCE is supported by the server, the library also sends the corresponding PKCE code verifier. The authorization response provides the patient context used by the app.
+6. `ready()` resolves with a `client`. The app reads `client.patient.id` and calls `client.patient.read()` and `client.request(...)` (`index.html:250-289`). Each request carries `Authorization: Bearer {access token}`. 
 7. The responses fill the page (`showSummary()`, `index.html:291-328`).
 
 ---
