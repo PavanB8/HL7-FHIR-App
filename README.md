@@ -42,7 +42,7 @@ If sign-in shows an error, close the tab and start again from step 1. The home p
 
 - See their conditions, allergies, medications, vaccines, and test results in plain language.
 - Tell clearly the difference between a section with records, a section with no records, and a section that could not be loaded.
-- **Report a problem with their record** and create a correction request to send to their care team (the main added feature).
+- **Report a problem with their record** and create a correction request that they can copy or print and share with their care team (the main added feature).
 - Create a secure link and QR code to share the summary (see Requirement 6).
 
 **What was added or improved beyond the starter app**
@@ -153,7 +153,7 @@ Each of the five sections is in exactly one of three states (`fillList()`, `inde
 
 - A failed request is recorded in a `loadFailed` flag for the affected section (`index.html:252-258`, `280-288`). Although the failed request returns an empty array internally, the separate flag allows the app to distinguish a loading failure from a successful request that returned no records. The patient therefore sees an appropriate error message rather than an incorrect "no records found" message (`index.html:718-768`).
 - If any section failed to load, a warning appears above the share button explaining that the affected sections will appear without records in the shared summary. The generated document uses an empty-section reason of "No information available", so it does not preserve the distinction between a failed request and a successfully loaded section with no records (`index.html:153`, `318-321`, `918-925`).
-- The **Something not right?** lists show the same three states (`index.html:356-367`), and a patient can always tick **Something is missing from this section** (`index.html:450-486`).
+- The **Something not right?** lists show the same three states (`index.html:356-367`). For sections that loaded successfully, including sections with no records, patients can select **Something is missing from this section** (`index.html:331-367`). Sections that could not load display an error instead and do not offer this checkbox.
 - A record with no name shows “Name not recorded” (`index.html:389`, `752`, `943`, `948`). A test result with no value shows “Result: not recorded” (`index.html:394`, `809`). Optional details such as dates, status, and dose are **left out** when the record does not have them, instead of showing a guess. Missing patient details (such as date of birth) are likewise left out of the **Patient** card (`index.html:308`).
 - If the whole summary cannot load, the page shows “We couldn't load your summary. Please sign in again.” with the technical detail underneath (`index.html:1075-1083`). Sign-in errors are shown the same way on the sign-in page (`launch.html:63-71`).
 
@@ -199,7 +199,7 @@ Each of the five sections is in exactly one of three states (`fillList()`, `inde
 
 ## Requirement 6: “Kill the Clipboard” feature
 
-**Applicable.** The app is for patients, and **Share my summary securely** creates an International Patient Summary (IPS), wraps it in a SMART Health Link, and shows it as a QR code and a copyable link.
+**Applicable.** The app is for patients, and **Share my summary securely** creates a simplified IPS-style FHIR document, wraps it in a SMART Health Link, and displays it as a QR code and a copyable link.
 
 **What it shares.** The signed-in patient's Patient resource plus the conditions, allergies, medications, vaccines and results the app loaded, packaged as one FHIR `Bundle` of type `document` with a `Composition` (LOINC `60591-5`, “Patient summary Document”) and five sections: Problems, Allergies and intolerances, Medications, Immunizations, and Results (`ipsBundle()`, `index.html:877-911`). The sandbox does not implement `Patient/$summary`, so the app builds the document itself in the browser (`index.html:248-249`). It is a simplified IPS-style document and has not been validated against the full IPS profiles.
 
@@ -213,7 +213,7 @@ Each of the five sections is in exactly one of three states (`fillList()`, `inde
 
 **What the recipient can open.** Scanning the QR code or opening the link loads the SHL viewer. The viewer retrieves the encrypted file from the server, decrypts it with the key in the link, and shows the summary. The decryption key is in the part of the link after `#`, which is not sent to a server.
 
-**How it reduces repeated data entry.** Instead of rewriting their conditions, allergies, medications and vaccines on each new clinic's intake form, a patient can show one QR code or send one link, and the provider receives the same structured data the record already holds.
+**How it reduces repeated data entry.** Instead of rewriting their health information on each new clinic's intake form, a patient can share one QR code or link that allows the recipient to open and view their encrypted health summary. The recipient can review the structured information without requiring the patient to manually rewrite it. However, the application does not automatically transfer or import the information into the provider's EHR.
 
 **What works now and what is planned**
 
